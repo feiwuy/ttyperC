@@ -24,6 +24,11 @@ typedef struct gameStat {
     Vector2 StrPosition;
 }gameStat;
 
+typedef struct TimeLog {
+    double StartTime;
+    double EndTime;
+}TimeLog;
+
 void ShowStr(const gameStat* gs,char* showStr) {
     int len = strlen(gs->Prompt);
     int col = 0, row = 0;
@@ -133,12 +138,18 @@ int main(int argc, char *argv[])
     // Init line position
     Vector2 StrPosition = {charWidth,100.f}; // One key`s gap
 
+    TimeLog TimeLog;
+
     SetTargetFPS(60);
     while(!WindowShouldClose()) {
         UpdateMusicStream(bgm);
         // Get the keyWord
         char key = GetCharPressed();
 
+        if (letterCount == 1) {
+            TimeLog.StartTime = GetTime();
+            double time = GetTime();
+        }
         // Adjust the keyWord
         if ((key >= 32) && (key <= 126) && (letterCount < MAX_INPUT_SIZE)) {
             Str[letterCount++] = key;
@@ -146,7 +157,12 @@ int main(int argc, char *argv[])
             if (key == 32) PlaySound(KeySoundS);
             else PlaySound(KeySound);
         }
-        key = GetCharPressed();
+        if (letterCount == MAX_INPUT_SIZE) {
+            TimeLog.EndTime = GetTime();
+            printf("your game time is %f", TimeLog.EndTime - TimeLog.StartTime);
+            return 0;
+        }
+        // key = GetCharPressed();
 
         // If backspace
          if (IsKeyPressed(KEY_BACKSPACE)) {
