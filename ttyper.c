@@ -1,4 +1,5 @@
 #include <linux/limits.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <time.h>
@@ -22,7 +23,6 @@ typedef struct gameStat {
     int letterCount;
     Vector2 StrPosition;
 }gameStat;
-
 
 void ShowStr(const gameStat* gs,char* showStr) {
     int len = strlen(gs->Prompt);
@@ -86,9 +86,20 @@ void ShowStr(const gameStat* gs,char* showStr) {
 
 int main(int argc, char *argv[])
 {
-    // char Prompt[] = "Hello World --xfw";
     // char* Prompt = "Hello World! My name is xfw,I like playing computer games.";
-    char* Prompt = "A model`s\necosystem position\nis not defined only by its own releases, but by how much the community builds on top of it. As mentioned above, Qwen is one exception which is getting attention and adoption.";
+    char buffer[128];
+    FILE *fp = popen("fortune 100% linux -l", "r");
+    if (fp == NULL) {
+        perror("popen failed");
+        return 1;
+    }
+    char Prompt[8192] = {0};
+    while (fgets(buffer, sizeof(buffer), fp) != NULL) {
+        // printf("Output: %s", buffer);
+        strcat(Prompt, buffer);
+    }
+    pclose(fp);
+
     int MAX_INPUT_SIZE = (int)strlen(Prompt);
 
     char* Str = (char*)malloc(sizeof(char)*MAX_INPUT_SIZE+1);
@@ -99,7 +110,8 @@ int main(int argc, char *argv[])
     InitAudioDevice();
 
     // Load the background
-    Texture background = LoadTexture("./resources/Hyper-Girl.png");
+    // Texture background = LoadTexture("./resources/Hyper-Girl.png");
+    Texture background = LoadTexture("./resources/DarkBlueGirl.png");
 
     // Load the fonts
     Font MonoFont = LoadFontEx("./resources/FiraCodeNerdFontMono-Bold.ttf",96,NULL,0);
