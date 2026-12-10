@@ -8,13 +8,6 @@
 #define WIDTH 1600
 #define HEIGHT 1200
 
-char* getCurTime() {
-    time_t timer;
-    time(&timer);
-    char* timeStr = ctime(&timer);
-    return timeStr;
-}
-
 typedef struct gameStat {
     Font MonoFont;
     char* Prompt;
@@ -28,6 +21,8 @@ typedef struct TimeLog {
     double StartTime;
     double EndTime;
 }TimeLog;
+
+bool TimeShouldLog = true;
 
 void ShowStr(const gameStat* gs,char* showStr) {
     int len = strlen(gs->Prompt);
@@ -89,21 +84,40 @@ void ShowStr(const gameStat* gs,char* showStr) {
     }
 }
 
-int main(int argc, char *argv[])
-{
-    // char* Prompt = "Hello World! My name is xfw,I like playing computer games.";
+void DrawEND(TimeLog *TimeLog, Font MonoFont) {
+    DrawRectangle(0, 0, WIDTH, HEIGHT, Fade(BLACK, 0.65f));
+    double duration = TimeLog->EndTime - TimeLog->StartTime;
+    char timeStr[32];
+    snprintf(timeStr, sizeof(timeStr), "Duration: %.2f s, %.2f CPM", duration, MAX_INPUT/duration*60);
+    Vector2 pos = {
+        100.f,
+        HEIGHT/2.0f,
+    };
+    DrawTextEx(MonoFont, timeStr, pos, 64, 2, WHITE);
+}
+
+void GetPrompt(char *Prompt, int argc, char *argv[]) {
     char buffer[128];
-    FILE *fp = popen("fortune 100% linux -l", "r");
+
+    char *command = argv[1];
+
+    FILE *fp = popen(command, "r");
+    // FILE *fp = popen("fortune 100% linux -l", "r");
     if (fp == NULL) {
         perror("popen failed");
-        return 1;
+        return ;
     }
-    char Prompt[8192] = {0};
     while (fgets(buffer, sizeof(buffer), fp) != NULL) {
-        // printf("Output: %s", buffer);
         strcat(Prompt, buffer);
     }
     pclose(fp);
+}
+
+int main(int argc, char *argv[])
+{
+    char Prompt[8192] = {0};
+
+    GetPrompt(Prompt, argc, argv);
 
     int MAX_INPUT_SIZE = (int)strlen(Prompt);
 
@@ -157,11 +171,6 @@ int main(int argc, char *argv[])
             if (key == 32) PlaySound(KeySoundS);
             else PlaySound(KeySound);
         }
-        if (letterCount == MAX_INPUT_SIZE) {
-            TimeLog.EndTime = GetTime();
-            printf("your game time is %f", TimeLog.EndTime - TimeLog.StartTime);
-            return 0;
-        }
         // key = GetCharPressed();
 
         // If backspace
@@ -190,6 +199,13 @@ int main(int argc, char *argv[])
             DrawTexture(background, 0, 0, WHITE);
 
             ShowStr(&gs, showStr);
+            if (letterCount == MAX_INPUT_SIZE) {
+                if (TimeShouldLog) {
+                    TimeShouldLog = false;
+                    TimeLog.EndTime = GetTime();
+                }
+                DrawEND(&TimeLog, MonoFont);
+            }
             EndDrawing();
             free(showStr);
             showStr = NULL;
